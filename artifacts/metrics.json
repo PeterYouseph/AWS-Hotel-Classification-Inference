@@ -1,0 +1,71 @@
+{
+  "trained_at_utc": "2026-12-08T14:21:24.271056+00:00",
+  "data_source": "synthetic_calibrated (6000 rows)",
+  "train_rows": 4800,
+  "test_rows": 1200,
+  "selected_model": "Logistic Regression",
+  "selected_metrics": {
+    "model": "Logistic Regression",
+    "accuracy": 0.7758,
+    "macro_f1": 0.7356,
+    "weighted_f1": 0.7754,
+    "precision_weighted": 0.7828,
+    "recall_weighted": 0.7758,
+    "roc_auc_ovr": 0.9011
+  },
+  "confusion_matrix": [
+    [
+      77,
+      66,
+      0
+    ],
+    [
+      26,
+      378,
+      72
+    ],
+    [
+      0,
+      105,
+      476
+    ]
+  ],
+  "benchmarks": [
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.7758,
+      "macro_f1": 0.7356,
+      "weighted_f1": 0.7754,
+      "precision_weighted": 0.7828,
+      "recall_weighted": 0.7758,
+      "roc_auc_ovr": 0.9011
+    },
+    {
+      "model": "XGBoost",
+      "accuracy": 0.7558,
+      "macro_f1": 0.7016,
+      "weighted_f1": 0.7539,
+      "precision_weighted": 0.7611,
+      "recall_weighted": 0.7558,
+      "roc_auc_ovr": 0.8858
+    },
+    {
+      "model": "Random Forest",
+      "accuracy": 0.74,
+      "macro_f1": 0.6616,
+      "weighted_f1": 0.7323,
+      "precision_weighted": 0.7448,
+      "recall_weighted": 0.74,
+      "roc_auc_ovr": 0.8725
+    },
+    {
+      "model": "Dummy (Stratified Baseline)",
+      "accuracy": 0.4083,
+      "macro_f1": 0.3304,
+      "weighted_f1": 0.4078,
+      "precision_weighted": 0.4073,
+      "recall_weighted": 0.4083,
+      "roc_auc_ovr": 0.5019
+    }
+  ]
+}

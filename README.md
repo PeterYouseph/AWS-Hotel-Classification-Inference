@@ -1,150 +1,199 @@
-# Desenvolvimento da aplicação Compass 
+# 🏨 AWS Hotel Price-Tier Classification & Inference
 
-## 👨‍💻👩‍💻 Projeto desenvolvido por: [José Pedro Cândido L.P.](https://github.com/PeterYouseph) , [Pedro Montenegro](https://github.com/Montenegro-dev), [Natália Siqueira Cardoso](https://github.com/NataliaC-nala), e [Renan Mazzilli Dias](https://github.com/renan-mazzilli).
+[![CI](https://github.com/PeterYouseph/AWS-Hotel-Classification-Inference/actions/workflows/ci.yml/badge.svg)](https://github.com/PeterYouseph/AWS-Hotel-Classification-Inference/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-OpenAPI%203.1-009688?logo=fastapi&logoColor=white)
+![XGBoost](https://img.shields.io/badge/ML-XGBoost%20%7C%20scikit--learn-189AB4)
+![AWS](https://img.shields.io/badge/AWS-SageMaker%20%7C%20S3%20%7C%20DynamoDB-FF9900?logo=amazonwebservices&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-## 📚 Contextualização do projeto
+End-to-end **ML Engineering & MLOps** platform that classifies hotel reservations into **3 price tiers** (**Economy ≤ €85**, **Mid-Range €85–€115**, **Premium ≥ €115**), trained on the [Kaggle Hotel Reservations dataset](https://www.kaggle.com/datasets/ahsan81/hotel-reservations-classification-dataset) with **Amazon SageMaker** and served via a production **FastAPI + Docker / AWS Lambda** inference service.
 
-Este projeto utiliza a AWS para treinar um modelo de machine learning que classifica reservas de hotéis em faixas de preço, utilizando o dataset do Kaggle. Os dados são processados e armazenados no DynamoDB, o modelo é treinado no SageMaker e salvo no S3. Um serviço de inferência em Python, desenvolvido com FastAPI, carrega o modelo do S3 e expõe um endpoint para previsões, registrando logs no DynamoDB. O serviço é containerizado com Docker e implantado no Elastic Beanstalk, acessível via API Gateway, garantindo escalabilidade e gerenciamento eficiente.
+Designed for **zero train-serve skew** and **zero-friction evaluation**:
+- Unified `scikit-learn` `ColumnTransformer` + `Pipeline` guarantees identical feature engineering, scaling, and encoding across training and serving.
+- Supports **3 pluggable serving backends** via `MODEL_SOURCE`:
+  - `local` — cached local `model.joblib` (auto-bootstrapped or pre-baked in Docker, zero AWS credentials required)
+  - `s3` — downloads and caches the versioned model artifact once from Amazon S3 at startup
+  - `sagemaker` — invokes a live **Amazon SageMaker Runtime** XGBoost endpoint
 
-## 🖥️ Funcionamento do sistema
+---
 
-- Configuração do ambiente na AWS, incluindo serviços como DynamoDB, SageMaker, S3, Elastic Beanstalk e API Gateway.
-- Leitura dos dados do Kaggle e armazenamento no DynamoDB.
-- Pré-processamento e tratamento dos dados, com salvamento do dataset alterado no DynamoDB.
-- Carregamento dos dados e treinamento do modelo no SageMaker, seguido de salvamento do modelo no S3.
-- Desenvolvimento de um serviço em Python (FastAPI) para receber requisições POST, carregar o modelo salvo no S3, realizar a predição e retornar o resultado.
-- Containerização do serviço com Docker e implantação no Elastic Beanstalk.
+## Architecture
 
-## 🛠️ Tecnologias/Ferramentas utilizadas
+```mermaid
+flowchart LR
+    subgraph Train["Training &amp; Evaluation (src/ml/train.py &amp; notebooks/)"]
+        Data["Kaggle CSV or Calibrated<br/>Synthetic Generator"] --> Pipe["sklearn Pipeline<br/>(Features + Scaler + OHE)"]
+        Pipe --> Models["Multi-Model Benchmark<br/>(XGBoost · RF · LogReg · Dummy)"]
+        Models --> Artifact["artifacts/model.joblib<br/>+ metrics.json / S3"]
+    end
 
-### Para a implementação do projeto, foram utilizadas as seguintes tecnologias/ferramentas: 
+    Client["Client / Swagger UI"] --> API["FastAPI (src/api/app.py)<br/>+ Mangum Lambda Adapter"]
+    API --> Engine["InferenceService<br/>(Cached Multi-Backend)"]
 
-##### Bibliotecas e modelos do projeto:
-- Random Forest
-- XGBoost
-- fastapi
-- uvicorn
-- boto3
-- python-dotenv
-- pandas
-- scikit-learn
-- xgboost
-- numpy
-- seaborn
-- matplotlib
-- sklearn
-- joblib
-
-##### Ferramentas para o desenvolvimento, versionamento e *deploy* do projeto:
-
-[<img src="https://img.shields.io/badge/Visual_Studio_Code-007ACC?logo=visual-studio-code&logoColor=white">](https://code.visualstudio.com/)
-[<img src="https://img.shields.io/badge/Git-F05032?logo=git&logoColor=white">](https://git-scm.com/)
-[<img src="https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white">](https://github.com/)
-[<img src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">](https://www.docker.com/)
-[<img src="https://img.shields.io/badge/AWS-232F3E?logo=amazon-aws&logoColor=white">](https://aws.amazon.com/pt/)
-[<img src="https://img.shields.io/badge/AWS-CLI-232F3E?logo=amazon-aws&logoColor=white">](https://aws.amazon.com/pt/cli/)
-[<img src="https://img.shields.io/badge/aws_ec2-232F3E?logo=amazon-aws&logoColor=white">](https://aws.amazon.com/pt/ec2/)
-[<img src="https://img.shields.io/badge/aws_eb-232F3E?logo=amazon-aws&logoColor=white">](https://aws.amazon.com/pt/elasticbeanstalk/)
-[<img src="https://img.shields.io/badge/aws_s3-232F3E?logo=amazon-aws&logoColor=white">](https://aws.amazon.com/pt/s3/)
-
-##### Organização do Time:
-
-[<img src="https://img.shields.io/badge/Trello-0079BF?logo=trello&logoColor=white">](https://trello.com/)
-[<img src="https://img.shields.io/badge/Teams-6264A7?logo=microsoft-teams&logoColor=white">](https://www.microsoft.com/pt-br/microsoft-teams/group-chat-software)
-[<img src="https://img.shields.io/badge/WhatsApp-25D366?logo=whatsapp&logoColor=white">](https://www.whatsapp.com/?lang=pt_br)
-
-## 📁 Estrutura do projeto 
-
-- ***`./docker-compose.yml` →*** Arquivo de configuração do Docker Compose para a execução do projeto.
-
-- ***`./.dockerignore`*** → Arquivo que contém os diretórios e arquivos que serão ignorados pelo Docker.
-
-## 📁 Estrutura da API
-
-```bash
-├── /api
-│   ├── /controllers
-│   │   ├── controller.py
-│   │   ├──__init__.py 
-│   ├── /models
-│   │   ├── _init_.py
-│   │   ├── dataModel.py
-│   ├── /services
-│   │   ├── accessS3Service.py
-│   │   ├── credentialService.py
-│   │   ├── inferenceLogsToDynamo.py
-│   │   └── predictionService.py
-│   └── /utils
-│       ├── requirements.txt
-│       └── api.py
-├── assets
-│   ├── dataset_schema.png
-│   └── sprint4-5.jpg
-├── notebooks
-│   ├── dataset_preprocessing_upload.ipynb
-│   ├── infrastructure_role_settings.ipynb
-│   ├── locally_train_models.ipynb
-│   └── sagemaker_train_model.ipynb
-├──.gitignore
-└── README.md
+    Engine --> Local["Local / S3 Artifact<br/>(joblib)"]
+    Engine --> SM["Amazon SageMaker<br/>Runtime Endpoint"]
+    API --> Audit["Structured JSON Logs<br/>+ Optional DynamoDB"]
 ```
 
-## 📌 Como executar a API localmente
+---
 
-### Clone o repositório
+## Model Benchmarks
+
+### 1. Reproducible Multi-Model Benchmark (`python -m src.ml.train`, 6,000 rows, Stratified 80/20 Split)
+| Model | Accuracy | Macro F1 | Weighted F1 | ROC-AUC (OvR) |
+| :--- | ---: | ---: | ---: | ---: |
+| **Logistic Regression** | **0.7758** | **0.7356** | **0.7754** | **0.9011** |
+| XGBoost (`multi:softprob`) | 0.7558 | 0.7016 | 0.7539 | 0.8858 |
+| Random Forest | 0.7400 | 0.6616 | 0.7323 | 0.8725 |
+| Dummy (Stratified Baseline) | 0.4083 | 0.3304 | 0.4078 | 0.5019 |
+
+### 2. Full Kaggle Dataset — Amazon SageMaker XGBoost (`notebooks/sagemaker_train_model.ipynb`)
+On the full non-linear Kaggle Hotel Reservations dataset (36,275 records), **XGBoost** achieved the strongest performance and was deployed to SageMaker:
+- **Accuracy:** `83.10%` · **Precision:** `83.13%` · **Recall:** `83.10%` · **Weighted F1:** `83.11%`
+
+*(Pass `--data-path path/to/Hotel_Reservations.csv` to `python -m src.ml.train` to reproduce the full Kaggle benchmark locally with the exact same pipeline.)*
+
+---
+
+## API Endpoints
+
+Interactive OpenAPI documentation is served at **`/docs`** (Swagger UI) and **`/redoc`**.
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/` · `/health` | Health check, active backend (`local`/`s3`/`sagemaker`), and loaded model name |
+| `GET` | `/api/v1/model/info` | Active model metadata, price-tier definitions, confusion matrix, and benchmark table |
+| `POST` | `/api/v1/predict` | Single-reservation classification with per-tier probabilities, confidence, and latency |
+| `POST` | `/api/v1/predict/batch` | Vectorized batch inference for up to 200 reservations in one request |
+
+### Example Request (`POST /api/v1/predict`)
 
 ```bash
-$ git clone https://github.com/Compass-pb-aws-2024-MARCO/sprints-4-5-pb-aws-marco.git
+curl -X POST http://localhost:8000/api/v1/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "no_of_adults": 2,
+    "no_of_children": 1,
+    "no_of_weekend_nights": 2,
+    "no_of_week_nights": 3,
+    "type_of_meal_plan": "Meal Plan 2",
+    "required_car_parking_space": 1,
+    "room_type_reserved": "Room_Type 6",
+    "lead_time": 30,
+    "arrival_year": 2025,
+    "arrival_month": 7,
+    "arrival_date": 18,
+    "market_segment_type": "Online",
+    "repeated_guest": 0,
+    "no_of_previous_cancellations": 0,
+    "no_of_previous_bookings_not_canceled": 0,
+    "no_of_special_requests": 2,
+    "booking_status": "Not_Canceled"
+  }'
 ```
 
-### Acesse a pasta do projeto no terminal/cmd:
+### Example Response (`200 OK`)
 
-```bash
-$ cd sprints-4-5-pb-aws-marco
-```
-
-### Realize um check-out para a branch de desenvolvimento:
-
-```bash
-$ git checkout grupo-3
-```
-### Entre na pasta da API
-
-```bash
-$ cd api 
-```
-
-### Instale as dependências
-
-```bash
-$ pip install -r requirements.txt
-```
-
-### Execute a API
-
-```bash
-$ python3 api.py
-```
-
-## 📌 Como fazer a requisição
-
-### Faça uma requisição POST para o endpoint <endereço-da-api>/api/v1/predict, o formato da requisição deve ser:
-
-```bash
+```json
 {
-    "no_of_adults": 3,
-    "no_of_children": 3,
-    "type_of_meal_plan": "example"
-    ...
+  "price_tier": 3,
+  "tier_label": "Premium",
+  "price_range": ">= €115 / night",
+  "confidence": 0.9981,
+  "probabilities": { "1": 0.0, "2": 0.0019, "3": 0.9981 },
+  "model_name": "Logistic Regression",
+  "model_source": "local",
+  "latency_ms": 4.2
 }
 ```
 
-## 🤯 Dificuldades encontradas 
+---
 
-### Dificuldades técnicas
+## Engineering Highlights
 
-#### Configuração do ambiente de produção no AWS Elastic Beanstalk com Docker
+- **Eliminated Train-Serve Skew:** Replaced ad-hoc single-row `StandardScaler().fit_transform()` inference preprocessing with a serialized scikit-learn `Pipeline` (`add_domain_features` → `ColumnTransformer` → classifier), backed by a dedicated regression unit test.
+- **Cached Startup Loading:** Model artifacts are loaded once into memory (never re-downloaded or re-unpickled per request), with safe tar-archive extraction against path traversal.
+- **Feature Engineering:** Computes `total_guests`, `total_nights`, `weekend_ratio`, and cyclical month features (`sin`/`cos`) identically during training and inference.
+- **Production AWS & Container Hygiene:** Least-privilege IAM in `serverless.yml`, non-blocking optional DynamoDB audit logging, Pydantic v2 input validation, and health-checked Docker image.
 
-### Dificuldades de organização
+---
 
-#### Organização do time e divisão de tarefas
+## Project Structure
+
+```text
+AWS-Hotel-Classification-Inference/
+├── handler.py                      # AWS Lambda ASGI entrypoint (Mangum)
+├── serverless.yml                  # Serverless Framework v3 (Python 3.12, least-privilege IAM)
+├── Dockerfile                      # Pre-trains & serves FastAPI with healthcheck
+├── docker-compose.yml              # One-command containerized launch
+├── render.yaml                     # One-click Render cloud deployment blueprint
+├── src/
+│   ├── config.py                   # Pydantic settings & price-tier mapping
+│   ├── schemas.py                  # Request/response Pydantic v2 contracts
+│   ├── ml/
+│   │   ├── features.py             # Shared domain features & ColumnTransformer
+│   │   ├── dataset.py              # Kaggle CSV loader & calibrated synthetic generator
+│   │   └── train.py                # 4-model training, evaluation & artifact export CLI
+│   ├── services/
+│   │   ├── inference.py            # Cached multi-backend engine (local / S3 / SageMaker)
+│   │   └── audit_log.py            # Structured JSON & optional DynamoDB audit logger
+│   └── api/app.py                  # FastAPI routes & OpenAPI documentation
+├── tests/                          # ML regression, mocked AWS, FastAPI & Lambda tests
+├── notebooks/                      # Original EDA, DynamoDB, and SageMaker training notebooks
+├── artifacts/metrics.json          # Latest benchmark metrics report
+├── .github/workflows/ci.yml        # Automated Ruff lint + Pytest CI
+├── pyproject.toml                  # Packaging, Ruff, and Pytest config
+└── requirements.txt                # Runtime dependencies
+```
+
+---
+
+## Quickstart & Deployment
+
+### 1. Run Locally (Zero AWS Account Needed)
+```bash
+python -m venv .venv
+source .venv/bin/activate        # On Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+# Train & benchmark all 4 models (or pass --data-path Hotel_Reservations.csv)
+python -m src.ml.train
+
+# Launch FastAPI server
+uvicorn src.api.app:app --reload
+# Open Swagger UI at http://localhost:8000/docs
+```
+
+### 2. Run with Docker
+```bash
+docker compose up --build
+# Open http://localhost:8000/docs
+```
+
+### 3. Deploy to Render (1-Click Free Cloud API)
+1. Connect **`PeterYouseph/AWS-Hotel-Classification-Inference`** in [Render Blueprints](https://dashboard.render.com/blueprints).
+2. Render builds the `Dockerfile`, pre-trains the model during image build, and serves `/docs`, `/health`, `/api/v1/predict`, and `/api/v1/model/info`.
+
+### 4. Deploy to AWS Lambda + SageMaker / S3
+```bash
+export MODEL_SOURCE=sagemaker
+export SAGEMAKER_ENDPOINT_NAME=hotel-price-tier-xgboost
+serverless deploy --stage prod --region us-east-1
+```
+
+### 5. Run Tests & Linter
+```bash
+pip install -e ".[dev]"
+ruff check src tests handler.py
+pytest
+```
+
+---
+
+## Credits & License
+
+Originally built as a collaborative AWS ML project with [Pedro Montenegro](https://github.com/Montenegro-dev), [Natália Siqueira Cardoso](https://github.com/NataliaC-nala), and [Renan Mazzilli Dias](https://github.com/renan-mazzilli), later re-architected into a modular MLOps training and multi-backend inference service.
+
+Released under the [MIT License](LICENSE).

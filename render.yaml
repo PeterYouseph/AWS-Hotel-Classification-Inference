@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: hotel-classification-inference
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: MODEL_SOURCE
+        value: local
+      - key: DYNAMODB_LOGGING_ENABLED
+        value: "false"

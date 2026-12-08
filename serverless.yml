@@ -1,0 +1,53 @@
+service: hotel-classification-inference
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: python3.12
+  region: ${opt:region, 'us-east-1'}
+  stage: ${opt:stage, 'dev'}
+  timeout: 29
+  memorySize: 1024
+  environment:
+    MODEL_SOURCE: ${env:MODEL_SOURCE, 'sagemaker'}
+    AWS_REGION: ${self:provider.region}
+    S3_BUCKET_NAME: ${env:S3_BUCKET_NAME, 'hotel-classification-models'}
+    S3_MODEL_KEY: ${env:S3_MODEL_KEY, 'models/model.joblib'}
+    SAGEMAKER_ENDPOINT_NAME: ${env:SAGEMAKER_ENDPOINT_NAME, 'hotel-price-tier-xgboost'}
+    DYNAMODB_LOGGING_ENABLED: ${env:DYNAMODB_LOGGING_ENABLED, 'true'}
+    DYNAMODB_TABLE_NAME: ${env:DYNAMODB_TABLE_NAME, 'hotel-inference-logs'}
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - s3:GetObject
+          Resource:
+            - arn:aws:s3:::${env:S3_BUCKET_NAME, 'hotel-classification-models'}/*
+        - Effect: Allow
+          Action:
+            - sagemaker:InvokeEndpoint
+          Resource:
+            - arn:aws:sagemaker:${self:provider.region}:*:endpoint/${env:SAGEMAKER_ENDPOINT_NAME, 'hotel-price-tier-xgboost'}
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+          Resource:
+            - arn:aws:dynamodb:${self:provider.region}:*:table/${env:DYNAMODB_TABLE_NAME, 'hotel-inference-logs'}
+
+functions:
+  api:
+    handler: handler.lambda_handler
+    events:
+      - httpApi:
+          path: /{proxy+}
+          method: "*"
+      - httpApi:
+          path: /
+          method: "*"
+
+package:
+  patterns:
+    - "!**"
+    - "handler.py"
+    - "src/**"

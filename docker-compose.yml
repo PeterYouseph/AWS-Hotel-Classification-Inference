@@ -1,0 +1,10 @@
+services:
+  inference-api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_SOURCE: ${MODEL_SOURCE:-local}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      DYNAMODB_LOGGING_ENABLED: ${DYNAMODB_LOGGING_ENABLED:-false}
+    restart: unless-stopped
